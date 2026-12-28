@@ -1,0 +1,35 @@
+{
+    "name": "sunrice/notifications",
+    "description": "Event-driven email templates for Laravel and Sunrice",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "ext-dom": "*",
+        "laravel/framework": "^13.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^11.0",
+        "laravel/pint": "^1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Sunrice\\Notifications\\": "src/"
+        }
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "0.1.x-dev"
+        },
+        "laravel": {
+            "providers": [
+                "Sunrice\\Notifications\\NotificationsServiceProvider"
+            ]
+        },
+        "sunrice-plugins": [
+            "Sunrice\\Notifications\\NotificationsPlugin"
+        ]
+    },
+    "scripts": {
+        "test": "phpunit tests"
+    }
+}

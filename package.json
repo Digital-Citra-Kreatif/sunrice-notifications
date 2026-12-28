@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "esbuild resources/admin.jsx --format=esm --outfile=dist/admin.js --jsx=transform --minify && esbuild resources/admin.css --minify --outfile=dist/admin.css"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
