@@ -108,6 +108,7 @@ function Editor({ id, rule: saved, events, operators, roles, can }) {
     form.setDefaults(data);
     form.setData(data);
     form.clearErrors();
+    setTyped("");
     setVersion((v) => v + 1);
   };
 
@@ -191,7 +192,7 @@ function Editor({ id, rule: saved, events, operators, roles, can }) {
 
   const chooseEvent = (key) => {
     const next = () => restart({ ...events[key].defaults, enabled: false });
-    if (form.isDirty)
+    if (form.isDirty || typed.trim())
       confirm(
         t("Change the event? What you’ve filled in is replaced."),
         next,
