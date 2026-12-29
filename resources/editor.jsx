@@ -78,10 +78,11 @@ function Editor({ id, rule: saved, events, operators, roles, can }) {
   const event = events[rule.event];
   const errors = form.errors;
   const languages = Object.keys(rule.messages);
-  const panelLanguage = document.documentElement.lang;
-  const [lang, setLang] = React.useState(
-    rule.messages[panelLanguage] ? panelLanguage : languages[0],
-  );
+  const firstLanguage = (messages) => {
+    const panelLanguage = document.documentElement.lang;
+    return messages[panelLanguage] ? panelLanguage : Object.keys(messages)[0];
+  };
+  const [lang, setLang] = React.useState(() => firstLanguage(rule.messages));
   const [typed, setTyped] = React.useState("");
   const [preview, setPreview] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
@@ -109,6 +110,7 @@ function Editor({ id, rule: saved, events, operators, roles, can }) {
     form.setData(data);
     form.clearErrors();
     setTyped("");
+    if (!data.messages[lang]) setLang(firstLanguage(data.messages));
     setVersion((v) => v + 1);
   };
 
