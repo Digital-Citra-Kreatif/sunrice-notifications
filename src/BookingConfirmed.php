@@ -23,7 +23,10 @@ final readonly class BookingConfirmed
                 'id' => ['subject' => 'Reservasi {reference} sudah dikonfirmasi', 'preheader' => 'Kami sudah menyiapkan {seats} kursi untuk Anda.', 'heading' => 'Sampai jumpa, {name}!', 'body' => '<p>Terima kasih sudah memesan. Kami sudah menyiapkan <strong>{seats} kursi</strong> untuk Anda.</p><p>Silakan tunjukkan nomor reservasi <strong>{reference}</strong> saat Anda tiba.</p>'],
             ],
             attachments: ['receipt' => fn (self $b) => ['receipt.txt', $b->reference]],
-            listener: self::class, system: true, locked: $locked, locale: fn (self $b) => $b->locale
+            listener: self::class, system: true, locked: $locked, locale: fn (self $b) => $b->locale,
+            fieldLabels: ['name' => 'Guest name', 'reference' => 'Booking number', 'seats' => 'Number of seats', 'paid' => 'Paid'],
+            recipientLabels: ['guest' => 'The guest who booked'],
+            attachmentLabels: ['receipt' => 'Payment receipt'],
         );
     }
 }

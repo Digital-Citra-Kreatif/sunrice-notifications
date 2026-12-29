@@ -1,116 +1,207 @@
-.sn {
-  display: grid;
-  gap: 24px;
-  font-size: 14px;
-}
-.sn-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(295px, 1fr);
-  gap: 20px;
-  align-items: start;
+/* Only what the panel's components leave to a page: spacing, and how text sits beside them. */
+.sn-form,
+.sn-cards,
+.sn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
 }
 .sn-stack {
-  display: grid;
-  gap: 18px;
-  min-width: 0;
+  gap: 1.25rem;
 }
 .sn-row {
   display: flex;
-  gap: 8px;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
-.sn-box {
-  background: var(--card);
-  padding: 20px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
+.sn-field {
   display: grid;
-  gap: 16px;
+  align-content: start;
+  gap: 0.5rem;
   min-width: 0;
 }
-.sn-box h2 {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+.sn-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
-.sn select {
-  height: 36px;
-  border: 1px solid var(--input);
-  border-radius: 8px;
-  padding: 0 8px;
-  background: var(--card);
-  min-width: 0;
-  max-width: 100%;
+.sn-check {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 }
-.sn label {
+.sn-two {
   display: grid;
-  gap: 6px;
+  gap: 1.25rem;
+}
+.sn-strong {
+  font-size: 0.875rem;
   font-weight: 500;
 }
-.sn label.sn-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.sn small {
-  font-size: 13px;
-  color: var(--muted-foreground);
-}
-.sn input[type="checkbox"] {
-  accent-color: var(--primary);
-}
-.sn-list {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border);
-}
-.sn-list:last-child {
-  border: 0;
-}
-.sn iframe {
-  background: white;
-  width: 100%;
-  height: 380px;
-  border-radius: 8px;
-}
-.sn .sn-tags button {
-  font-family: monospace;
-  font-size: 12px;
-}
-.sn .sn-clause > * {
-  flex: 1 1 70px;
-}
-.sn .sn-clause button {
-  flex: 0;
-}
-.sn .sn-title {
-  flex: 1;
-}
-.sn .sn-title small {
-  display: block;
-}
-.sn .sn-check {
+.sn-plain {
   font-weight: 400;
 }
-.sn .sn-lang {
-  margin-left: auto;
+.sn-link {
+  text-underline-offset: 4px;
 }
-.sn .sunrice-prose {
-  min-height: 155px;
+.sn-link:hover {
+  text-decoration: underline;
 }
-@media (max-width: 980px) {
-  .sn-grid {
-    grid-template-columns: minmax(0, 1fr);
+.sn-hint {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.sn-error {
+  color: var(--destructive);
+  font-size: 0.875rem;
+}
+.sn-note {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  font-size: 0.875rem;
+}
+.sn-nowrap,
+.sn-unsaved {
+  white-space: nowrap;
+}
+.sn-unsaved[data-on="false"] {
+  visibility: hidden;
+}
+.sn-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The list */
+.sn-table {
+  gap: 0;
+  overflow: hidden;
+  padding-block: 0;
+}
+.sn-table thead {
+  background: color-mix(in oklab, var(--muted) 60%, transparent);
+}
+.sn-cell {
+  max-width: 20rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sn-dots {
+  width: 2rem;
+  height: 2rem;
+}
+.sn-empty {
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 1.5rem;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+.sn-foot {
+  border-top: 1px solid var(--border);
+  padding: 0.75rem 1.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+[data-slot="badge"] + .sn-hint {
+  margin-top: 0.25rem;
+}
+.sn-filter {
+  width: 13rem;
+}
+
+/* The editor */
+.sn-wide {
+  width: 100%;
+}
+.sn-condition {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+.sn-condition > :nth-child(-n + 2) {
+  grid-column: 1 / -1;
+}
+.sn-chip button {
+  display: inline-flex;
+  padding: 0.25rem;
+  cursor: pointer;
+}
+.sn-chip svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+.sn-data [role="menuitem"] {
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+.sn-data code {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+/* The panel's text editor always offers these two, and RichText::clean() takes them out: link with its line, divider. */
+.sn-message
+  [role="toolbar"]
+  :is(
+    [aria-label="Link"],
+    [aria-label="Tautan"],
+    [aria-label="Divider"],
+    [aria-label="Garis pemisah"]
+  ),
+.sn-message
+  [role="toolbar"]
+  :is([aria-label="Link"], [aria-label="Tautan"])
+  + span {
+  display: none;
+}
+.sn-preview iframe {
+  width: 100%;
+  height: min(60vh, 34rem);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: white;
+}
+@media (min-width: 40rem) {
+  .sn-preview {
+    max-width: 44rem;
   }
-  .sn-box {
-    padding: 14px;
+}
+@media (max-width: 47.98rem) {
+  .sn-condition {
+    padding-bottom: 0.75rem;
   }
-  .sn {
-    gap: 15px;
+}
+@media (min-width: 48rem) {
+  .sn-two {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sn-condition {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 11rem) minmax(0, 1fr) auto;
+  }
+  .sn-condition > :nth-child(-n + 2) {
+    grid-column: auto;
+  }
+}
+@media (max-width: 47.98rem) {
+  .sn-unsaved[data-on="false"] {
+    display: none;
+  }
+}
+@media (max-width: 1023.98px) {
+  /* No sortable headers to show above the stacked rows. */
+  .sn-table thead tr {
+    padding: 0;
+    border: 0;
+  }
+  .sn-cell {
+    max-width: none;
   }
 }

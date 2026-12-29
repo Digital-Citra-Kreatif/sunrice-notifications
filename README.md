@@ -2,8 +2,6 @@
 
 Laravel 13 email automation for PHP 8.4+ with ext-dom. Sunrice Admin is optional. The engine uses Laravel mail, database, encryption and queues. No Account or Commerce listener is installed.
 
-[English editor](docs/editor-en.png) · [Editor bahasa Indonesia](docs/editor-id.png)
-
 ## Try it locally
 
 The `dev-main` branch alias is `0.1.x-dev` for consumers testing `^0.1@dev`. Use this checkout as a Composer path repository for `sunrice/notifications` in your application. Run `php artisan migrate` with an application key configured. Package discovery loads the provider and migrations. In your application service provider’s `boot` method, register events once on every web, console and worker process.
@@ -41,9 +39,26 @@ The two calls demonstrate alternative entry points. The same occurrence and dest
 - Set `system: true` for an enabled built-in notification. The first recipient is selected unless `defaultRecipients` is supplied. Set `defaultFiles` to add files by default. A locked system notification skips all stored overrides and disallows custom rules on its event. Use `Store::save(null, $rule)` for trusted programmatic creation from `$definition->defaults()`. Application callers must enforce their own authorization. System keys are `system:<event>`, custom keys are UUIDs.
 - A rule matches all or any of its comparisons. Text supports exact equality, inequality and case-sensitive containment. Numbers add ordering. Booleans support equality and inequality. An empty list always matches. Keep event schemas compatible with saved rules when deploying changes.
 
+### Readable names in the editor
+
+People see names, not keys. Without any labels a key is made readable: `form_id` shows as “Form ID”. These optional named arguments of `Definition` give better words. Stored rules and message text keep the keys and `{tags}`, so labels can be added or changed at any time.
+
+```php
+label: fn () => __('New submission'),
+fieldLabels: ['form_id' => 'Form', 'name' => 'Customer name'],
+recipientLabels: ['submission_viewers' => 'Staff who can see submissions'],
+attachmentLabels: ['receipt' => 'Payment receipt'],
+choices: ['form_id' => fn () => Form::pluck('title', 'id')->all()],
+overlapLabel: 'Several active notifications use this event. Only the first in the list that matches is sent.',
+```
+
+- A label is a string or a closure. Strings go through `__()` with your application’s or package’s JSON language files. Closures run when a page opens, so both follow the panel language. `label` accepts a closure too.
+- `choices` lists the values a field can have as `value => label`, or a closure returning that. Conditions then offer a list instead of a text box. It is only a help for the editor and never limits which values are accepted. Everyone with `notifications.manage` can read the choices, so scope them to the tenant and leave out private data.
+- `overlapLabel` says what happens when several active notifications share one event. Set it when your `deliver` closure chooses between them. The default says that each matching one is sent, or for events with `deliver` that possibly only one is.
+
 ## Custom delivery
 
-Set `providersOnly: true` to restrict an event to its named recipient providers, even for users with routing permission. The [editor](docs/providers-only-id.png) hides roles and direct addresses. Clear these fields on existing rules before enabling the restriction. Save and dispatch reject nonempty lists, including stale settings. Opening a stale rule in the editor clears those fields in the draft.
+Set `providersOnly: true` to restrict an event to its named recipient providers, even for users with routing permission. The editor hides roles and direct addresses. Clear these fields on existing rules before enabling the restriction. Save and dispatch reject nonempty lists, including stale settings. Opening a stale rule in the editor clears those fields in the draft.
 
 An optional `deliver` closure receives `(object $source, string $ruleId, array $rule, array $values, string $locale, array $uniqueAddresses)`. Dispatch calls it synchronously once per enabled matching rule with recipients. Addresses are validated, lowercased and deduplicated within that rule. The return value is ignored. Preview and test use the normal sample renderer only.
 
@@ -63,9 +78,15 @@ Under the restored tenant, `prepare(array $payload, string $address): ?Closure` 
 
 The editor requires `sunrice/admin` 0.8.22 or later for impersonation detection. Upgrade older Admin installations before or alongside Notifications. The Laravel engine works without Admin.
 
-Add `$panel->plugin(\Sunrice\Notifications\NotificationsPlugin::make())` in the panel provider and run `php artisan sunrice:assets`. The checked-in bundle uses the panel’s React, Inertia, page header, controls and rich-text editor. Open **Settings → Email notifications**. New rules and duplicates start inactive. Select the event before editing because switching events restores that event’s defaults. Click a tag to insert it in the last focused field. Preview uses the selected language and sample values. Test sends go only to the signed-in editor without attachments.
+Add `$panel->plugin(\Sunrice\Notifications\NotificationsPlugin::make())` in the panel provider and run `php artisan sunrice:assets`. The checked-in bundle uses the panel’s own components, light and dark, in English and Indonesian. Panels on `sunrice/admin` 0.8.23 or later show the lists as cards on a phone. On 0.8.22 they scroll sideways, like that version’s other lists.
 
-**Panduan singkat** — Buka **Pengaturan → Notifikasi email**, lalu pilih **Buat notifikasi**. Pilih pemicu, tentukan penerima, dan tambahkan kondisi jika diperlukan. Letakkan kursor di dalam pesan lalu klik tag untuk menyisipkan data. Periksa setiap bahasa melalui **Pratinjau**. Pilih **Kirim uji coba** untuk menerima contoh di alamat email Anda. Aktifkan notifikasi dan pilih **Simpan notifikasi**.
+**Settings → Email notifications** has three screens:
+
+- **The list** shows each notification with its event, conditions, recipients and an active switch. The row menu edits, duplicates or deletes. Built-in notifications can be turned off but not deleted. Search and an event filter appear once there are more than a few. When several active notifications share an event, the first one says what happens.
+- **The editor** has its own address per notification (`email-notifications/create` and `email-notifications/{key}/edit`). Mistakes are shown at the field, and leaving with unsaved changes asks first. **Insert data** adds a value such as the customer’s name, stored as its `{tag}`. The preview uses example data and the open language. **Send me a test** goes only to the signed-in person, without attachments. New notifications and copies start inactive.
+- **Delivery history** lists the latest 100 emails with their event, time and status, and what the status means. Pending and failed emails can be tried again from the row. Recipients are not shown: they are only kept, encrypted, until the email is sent.
+
+**Panduan singkat** — Buka **Pengaturan → Notifikasi email**, lalu pilih **Notifikasi baru**. Pilih pemicunya, tambahkan syarat jika perlu, lalu tentukan penerimanya. Gunakan **Sisipkan data** untuk memasukkan data seperti nama pelanggan ke dalam pesan. Periksa setiap bahasa lewat **Pratinjau**, atau pilih **Kirim uji coba ke saya** untuk menerima contohnya. Jika sudah siap, aktifkan notifikasi dan simpan.
 
 | Permission | Access |
 | --- | --- |
@@ -81,7 +102,7 @@ Every action requires manage access. Grant these privileged permissions only to 
 
 Starting with v0.1.1 the default administrator wildcard excludes `notifications.*`. Super admins retain their usual access. Grant specific permissions through **Administration → Roles** or a separate staff role. The exclusion takes precedence over other patterns in the administrator role’s seed definition. It does not override stored grants or host authorization policies. During impersonation, authorized users can open the editor, but every editor POST is blocked, including previews, tests and retries.
 
-**Existing installations keep all previous grants.** If your application caches routes, run `php artisan route:cache` after upgrading to apply the new middleware. Before reopening the editor, review the administrator role in **Administration → Roles**. Remove only unintended grants from the five permissions above. Check other roles and direct user grants too. If you normally run `php artisan sunrice:roles`, it lists permissions outside the defaults and keeps them. This command can also add missing default permissions across the panel. Verify access with a regular administrator and a designated editor.
+**Existing installations keep all previous grants.** If your application caches routes, run `php artisan route:cache` after every upgrade to apply new routes and middleware. Before reopening the editor, review the administrator role in **Administration → Roles**. Remove only unintended grants from the five permissions above. Check other roles and direct user grants too. If you normally run `php artisan sunrice:roles`, it lists permissions outside the defaults and keeps them. This command can also add missing default permissions across the panel. Verify access with a regular administrator and a designated editor.
 
 The frame uses the panel mail brand when available, otherwise the application name. Override `Context::brand()` for a trusted name and logo or place trusted Blade overrides under `resources/views/vendor/sunrice-notifications`. Admin HTML is rebuilt from formatting elements with all attributes removed. Links, images and executable markup are excluded. Substitution escapes scalar values and never compiles user text as Blade.
 
@@ -99,4 +120,4 @@ Never register a reset or OTP event. Account owns identity verification, fixed r
 
 ## Development
 
-Run `composer install`, `composer test` and `vendor/bin/pint --test src database tests`. Testbench uses SQLite in memory with transactional rollback. Tests fake mail or use a mock transport. Rebuild the panel bundle with `npm ci && npm run build`. Screenshots use the compiled Sunrice panel in headless Chromium with sample Inertia props and the real booking definition. The provider-only screenshot uses the same sample with restricted routing.
+Run `composer install`, `composer test` and `vendor/bin/pint --test src database tests`. Testbench uses SQLite in memory with transactional rollback. Tests fake mail or use a mock transport. Rebuild the panel bundle with `npm ci && npm run build`. Every text on the screens needs a line in `lang/id.json` unless the panel already has it. A test checks this.

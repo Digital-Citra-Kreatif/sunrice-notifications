@@ -28,6 +28,8 @@ final class NotificationsPlugin extends BasePlugin
         $panel->navigation(NavigationItem::make('email-notifications')->label('Email notifications')->url('email-notifications')->icon('mail')->inSettings()->permission('notifications.manage'));
         $panel->routes(function () {
             Route::get('email-notifications', [AdminController::class, 'index'])->name('email-notifications');
+            Route::get('email-notifications/create', [AdminController::class, 'create'])->name('email-notifications.create');
+            Route::get('email-notifications/{key}/edit', [AdminController::class, 'edit'])->name('email-notifications.edit');
             Route::post('email-notifications', [AdminController::class, 'action'])->middleware([RefuseImpersonation::class, 'throttle:60,1'])->name('email-notifications.action');
         });
         $panel->bundle(PluginBundle::make('notifications')->named('Email notifications')->publishedFrom(dirname(__DIR__).'/dist', public_path('vendor/sunrice-notifications'))->module('admin.js')->style('admin.css')->pages('Notifications/'));

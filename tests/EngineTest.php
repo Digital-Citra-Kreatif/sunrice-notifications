@@ -425,4 +425,87 @@ final class EngineTest extends TestCase
         self::assertFalse($service->send('ayu@example.org', 'Sign in', 'secret'));
         $this->assertDatabaseCount('sn_deliveries', 0);
     }
+
+    public function test_definition_without_labels_stays_readable(): void
+    {
+        $base = BookingConfirmed::definition();
+        $event = new Definition('test.plain', 'Plain', ['form_id' => 'number', 'panel_url' => 'text', 'guest.name' => 'text'], [], $base->values, $base->identity, ['submission_viewers' => fn () => []], $base->messages);
+        $editor = $event->editor();
+        $this->assertSame([
+            'fields' => ['form_id' => 'Form ID', 'panel_url' => 'Panel URL', 'guest.name' => 'Guest name'],
+            'recipients' => ['submission_viewers' => 'Submission viewers'],
+            'attachments' => [],
+        ], $editor['labels']);
+        $this->assertSame([], $editor['choices']);
+        $this->assertSame(['submission_viewers'], $editor['recipients']);
+        $this->assertStringContainsString('Each one that matches is sent', $editor['overlap']);
+    }
+
+    public function test_labels_and_choices_follow_the_panel_language(): void
+    {
+        $base = BookingConfirmed::definition();
+        $event = new Definition(
+            'test.labels', fn () => app()->getLocale() === 'id' ? 'Kiriman' : 'Submission', ['form' => 'number', 'kind' => 'text'], [], $base->values, $base->identity,
+            ['guest' => fn () => []], $base->messages, deliver: fn () => null,
+            fieldLabels: ['form' => 'Guest name', 'kind' => fn () => 'Kind '.app()->getLocale()], recipientLabels: ['guest' => 'The guest who booked'],
+            choices: ['form' => fn () => [4 => 'Contact', 2 => 'Private event'], 'kind' => ['1' => 'One'], 'unknown' => ['x' => 'X']],
+        );
+        $english = $event->editor();
+        $this->assertSame('Submission', $english['label']);
+        $this->assertSame(['form' => 'Guest name', 'kind' => 'Kind en'], $english['labels']['fields']);
+        $this->assertSame(['form' => [['value' => 4, 'label' => 'Contact'], ['value' => 2, 'label' => 'Private event']], 'kind' => [['value' => '1', 'label' => 'One']]], $english['choices']);
+        $this->assertStringContainsString('may send only one', $english['overlap']);
+
+        app()->setLocale('id');
+        $indonesian = $event->editor();
+        $this->assertSame('Kiriman', $indonesian['label']);
+        $this->assertSame('Kiriman', $indonesian['defaults']['name']);
+        $this->assertSame(['form' => 'Nama tamu', 'kind' => 'Kind id'], $indonesian['labels']['fields']);
+        $this->assertSame(['guest' => 'Tamu yang memesan'], $indonesian['labels']['recipients']);
+        $this->assertStringContainsString('mungkin hanya satu', $indonesian['overlap']);
+    }
+
+    /** The exact shape 0.1.1 stored, written past the current code. */
+    public function test_rule_stored_by_an_earlier_version_still_sends(): void
+    {
+        $booking = $this->start();
+        $messages = BookingConfirmed::definition()->messages;
+        $messages['id']['subject'] = 'Lama {reference}';
+        $stored = ['event' => 'studio.booking.confirmed', 'name' => 'Old', 'enabled' => true, 'messages' => $messages, 'to' => ['guest'], 'roles' => [], 'addresses' => ['team@example.org'], 'files' => ['receipt'], 'match' => 'any', 'conditions' => [['field' => 'seats', 'op' => '>=', 'value' => 2]]];
+        DB::table('sn_rules')->insert(['scope' => app(Context::class)->scope(), 'key' => 'system:studio.booking.confirmed', 'settings' => encrypt($stored)]);
+        $this->assertSame([], Rules::errors(BookingConfirmed::definition(), $stored));
+        event($booking);
+        Mail::assertSentCount(2);
+        Mail::assertSent(Letter::class, fn ($mail) => $mail->hasTo('team@example.org') && $mail->subject === 'Lama AB123');
+        app(Store::class)->save('system:studio.booking.confirmed', $stored);
+        $this->assertEquals($stored, app(Store::class)->rules()['system:studio.booking.confirmed']);
+    }
+
+    public function test_errors_name_the_field_in_plain_words(): void
+    {
+        $event = BookingConfirmed::definition();
+        $rule = [...$event->defaults(), 'name' => ' ', 'to' => [], 'conditions' => [
+            ['field' => 'seats', 'op' => '>', 'value' => ''], ['field' => 'seats', 'op' => 'contains', 'value' => 1], ['field' => 'gone', 'op' => '=', 'value' => 1],
+        ]];
+        $rule['messages']['en']['subject'] = '';
+        $rule['messages']['en']['heading'] = 'Hi {nope}';
+        $rule['messages']['id']['body'] = '<p>{ name }</p>';
+        $this->assertSame([
+            'name' => 'Enter a name.',
+            'to' => 'Choose at least one recipient.',
+            'conditions.0.value' => 'Enter a number.',
+            'conditions.1.op' => 'Choose from the list.',
+            'conditions.2.field' => 'Choose from the list.',
+            'messages.en.subject' => 'Enter a subject.',
+            'messages.en.heading' => '{nope} isn’t available for this event. Use “Insert data” to pick one that is.',
+            'messages.id.body' => 'Curly brackets only work around data, such as {name}. Remove the others.',
+        ], Rules::errors($event, $rule));
+
+        app()->setLocale('id');
+        $errors = Rules::errors($event, [...$rule, 'to' => ['guest'], 'addresses' => ['ok@example.org', 'salah']]);
+        $this->assertSame('“salah” bukan alamat email yang benar.', $errors['addresses.1']);
+        $this->assertSame('Isi namanya.', $errors['name']);
+        $this->assertSame('{nope} tidak tersedia untuk pemicu ini. Pilih data yang ada lewat “Sisipkan data”.', $errors['messages.en.heading']);
+        $this->assertSame(['rule'], array_keys(Rules::errors($event, [...$rule, 'extra' => 1])));
+    }
 }
