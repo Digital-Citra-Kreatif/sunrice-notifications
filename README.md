@@ -61,6 +61,8 @@ Under the restored tenant, `prepare(array $payload, string $address): ?Closure` 
 
 ## Sunrice Admin
 
+The editor requires `sunrice/admin` 0.8.22 or later for impersonation detection. Upgrade older Admin installations before or alongside Notifications. The Laravel engine works without Admin.
+
 Add `$panel->plugin(\Sunrice\Notifications\NotificationsPlugin::make())` in the panel provider and run `php artisan sunrice:assets`. The checked-in bundle uses the panel’s React, Inertia, page header, controls and rich-text editor. Open **Settings → Email notifications**. New rules and duplicates start inactive. Select the event before editing because switching events restores that event’s defaults. Click a tag to insert it in the last focused field. Preview uses the selected language and sample values. Test sends go only to the signed-in editor without attachments.
 
 **Panduan singkat** — Buka **Pengaturan → Notifikasi email**, lalu pilih **Buat notifikasi**. Pilih pemicu, tentukan penerima, dan tambahkan kondisi jika diperlukan. Letakkan kursor di dalam pesan lalu klik tag untuk menyisipkan data. Periksa setiap bahasa melalui **Pratinjau**. Pilih **Kirim uji coba** untuk menerima contoh di alamat email Anda. Aktifkan notifikasi dan pilih **Simpan notifikasi**.
@@ -74,6 +76,12 @@ Add `$panel->plugin(\Sunrice\Notifications\NotificationsPlugin::make())` in the 
 | notifications.retry | Retry pending or failed deliveries with history access |
 
 Every action requires manage access. Grant these privileged permissions only to trusted staff. Set `sunrice-notifications.roles` to an explicit list of permitted staff role names. The default panel resolver filters by guard and takes up to 100 users per role. Outside Sunrice, override `Context::roles()` and `addresses()` to enable roles.
+
+### Access and upgrading from v0.1.0
+
+Starting with v0.1.1 the default administrator wildcard excludes `notifications.*`. Super admins retain their usual access. Grant specific permissions through **Administration → Roles** or a separate staff role. The exclusion takes precedence over other patterns in the administrator role’s seed definition. It does not override stored grants or host authorization policies. During impersonation, authorized users can open the editor, but every editor POST is blocked, including previews, tests and retries.
+
+**Existing installations keep all previous grants.** If your application caches routes, run `php artisan route:cache` after upgrading to apply the new middleware. Before reopening the editor, review the administrator role in **Administration → Roles**. Remove only unintended grants from the five permissions above. Check other roles and direct user grants too. If you normally run `php artisan sunrice:roles`, it lists permissions outside the defaults and keeps them. This command can also add missing default permissions across the panel. Verify access with a regular administrator and a designated editor.
 
 The frame uses the panel mail brand when available, otherwise the application name. Override `Context::brand()` for a trusted name and logo or place trusted Blade overrides under `resources/views/vendor/sunrice-notifications`. Admin HTML is rebuilt from formatting elements with all attributes removed. Links, images and executable markup are excluded. Substitution escapes scalar values and never compiles user text as Blade.
 
