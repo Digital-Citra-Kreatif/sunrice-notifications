@@ -23,11 +23,12 @@ final class NotificationsPlugin extends BasePlugin
         foreach (['manage' => 'Manage email notifications', 'route' => 'Choose email addresses and roles', 'test' => 'Send a test to yourself', 'history' => 'View delivery history', 'retry' => 'Retry unsent mail'] as $permission => $label) {
             $panel->permissions(Permission::make('notifications.'.$permission, $label, 'Email notifications'));
         }
+        $panel->defaultRole('administrator', ['!notifications.*']);
         $panel->privilegedPermissions('notifications.*');
         $panel->navigation(NavigationItem::make('email-notifications')->label('Email notifications')->url('email-notifications')->icon('mail')->inSettings()->permission('notifications.manage'));
         $panel->routes(function () {
             Route::get('email-notifications', [AdminController::class, 'index'])->name('email-notifications');
-            Route::post('email-notifications', [AdminController::class, 'action'])->middleware('throttle:60,1')->name('email-notifications.action');
+            Route::post('email-notifications', [AdminController::class, 'action'])->middleware([RefuseImpersonation::class, 'throttle:60,1'])->name('email-notifications.action');
         });
         $panel->bundle(PluginBundle::make('notifications')->named('Email notifications')->publishedFrom(dirname(__DIR__).'/dist', public_path('vendor/sunrice-notifications'))->module('admin.js')->style('admin.css')->pages('Notifications/'));
     }

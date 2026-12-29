@@ -31,6 +31,11 @@ final class EngineTest extends TestCase
 {
     use RefreshDatabase;
 
+    // Keep the in-memory schema between tests. RefreshDatabase rolls back each transaction.
+    protected function setUpInteractsWithMigrations(): void {}
+
+    protected function tearDownInteractsWithMigrations(): void {}
+
     protected function getPackageProviders($app)
     {
         return [NotificationsServiceProvider::class];

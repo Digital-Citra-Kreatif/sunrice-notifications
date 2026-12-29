@@ -1,0 +1,21 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        suite: [Engine, Admin]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, sqlite3, pdo_sqlite
+          coverage: none
+      - if: matrix.suite == 'Engine'
+        run: composer remove --dev sunrice/admin --no-update
+      - run: composer install --no-interaction --prefer-dist
+      - run: vendor/bin/phpunit tests/${{ matrix.suite }}Test.php

@@ -75,6 +75,12 @@ Add `$panel->plugin(\Sunrice\Notifications\NotificationsPlugin::make())` in the 
 
 Every action requires manage access. Grant these privileged permissions only to trusted staff. Set `sunrice-notifications.roles` to an explicit list of permitted staff role names. The default panel resolver filters by guard and takes up to 100 users per role. Outside Sunrice, override `Context::roles()` and `addresses()` to enable roles.
 
+### Access and upgrading from v0.1.0
+
+Starting with v0.1.1 the default administrator wildcard excludes `notifications.*`. Super admins retain their usual access. Grant specific permissions through **Administration → Roles** or a separate staff role. The exclusion takes precedence over other patterns in the administrator role’s seed definition. It does not override stored grants or host authorization policies. During impersonation, authorized users can open the editor, but every editor POST is blocked, including previews, tests and retries.
+
+**Existing installations keep all previous grants.** Before reopening the editor after upgrading, rebuild any cached routes and review the administrator role in **Administration → Roles**. Remove only unintended grants from the five permissions above. Check other roles and direct user grants too. If you normally run `php artisan sunrice:roles`, it lists permissions outside the defaults and keeps them. This command can also add missing default permissions across the panel. Verify access with a regular administrator and a designated editor.
+
 The frame uses the panel mail brand when available, otherwise the application name. Override `Context::brand()` for a trusted name and logo or place trusted Blade overrides under `resources/views/vendor/sunrice-notifications`. Admin HTML is rebuilt from formatting elements with all attributes removed. Links, images and executable markup are excluded. Substitution escapes scalar values and never compiles user text as Blade.
 
 ## Operations

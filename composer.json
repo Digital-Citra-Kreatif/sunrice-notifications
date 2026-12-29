@@ -9,7 +9,8 @@
     },
     "require-dev": {
         "orchestra/testbench": "^11.0",
-        "laravel/pint": "^1.0"
+        "laravel/pint": "^1.0",
+        "sunrice/admin": "^0.8.29"
     },
     "autoload": {
         "psr-4": {
