@@ -5,6 +5,7 @@ import React, {
   Head,
   Icon,
   ReadOnlyNote,
+  Required,
   adminUrl,
   copyUrl,
   home,
@@ -13,7 +14,6 @@ import React, {
   router,
   t,
   ui,
-  useConfirm,
   useForm,
   useReadOnly,
   valueLabel,
@@ -43,6 +43,7 @@ const {
   Switch,
   toast,
   useBreadcrumbs,
+  useConfirm,
   useUnsavedChanges,
 } = ui;
 
@@ -226,7 +227,7 @@ function Editor({
       confirm(
         t("Change the event? What you’ve filled in is replaced."),
         next,
-        t("Change event"),
+        { label: t("Change event") },
       );
     else next();
   };
@@ -246,12 +247,14 @@ function Editor({
           visit("delete"),
         );
       },
-      t("Delete"),
+      { label: t("Delete"), destructive: true },
     );
 
+  // Then a role or an address will do as well.
+  const routed = can.route && !event.providersOnly;
   const under = (...parts) =>
     Object.keys(errors).some((key) => parts.includes(key.split(".")[0]));
-  const checks = (field, name, choices, labels) => (
+  const checks = (field, name, choices, labels, required) => (
     <div
       role="group"
       aria-labelledby={`sn-${field}-label`}
@@ -260,6 +263,7 @@ function Editor({
     >
       <span id={`sn-${field}-label`} className="sn-strong">
         {name}
+        {required && <Required />}
       </span>
       {/* One that's no longer offered stays, so it can be unticked. */}
       {[...new Set([...choices, ...rule[field]])].map((c) => (
@@ -379,7 +383,7 @@ function Editor({
             confirm(
               t("Save your version over theirs? Their changes are replaced."),
               () => save({ version }),
-              t("Save mine anyway"),
+              { label: t("Save mine anyway"), destructive: true },
             )
           }
           onNew={() => save({ key: null })}
@@ -407,6 +411,7 @@ function Editor({
             <Field
               id="sn-event"
               label={t("Event")}
+              required={!id}
               hint={
                 rule.enabled && event.others > 0
                   ? event.overlap
@@ -429,6 +434,7 @@ function Editor({
             <Field
               id="sn-name"
               label={t("Name")}
+              required
               hint={t("Only shown here, not in the email.")}
               error={errors.name}
             >
@@ -458,13 +464,19 @@ function Editor({
           hasErrors={under("to", "roles", "addresses")}
           contentClassName="sn-stack"
         >
+          {routed && (
+            <p className="sn-hint">
+              {t("Choose or fill in at least one of these.")}
+            </p>
+          )}
           {checks(
             "to",
             t("Send to"),
             event.recipients,
             event.labels.recipients,
+            !routed,
           )}
-          {can.route && !event.providersOnly && (
+          {routed && (
             <>
               {(roles.length > 0 || rule.roles.length > 0) &&
                 checks(
@@ -902,6 +914,7 @@ function Message({ code, event, message, errors, onChange, onAnswer }) {
     <Field
       id={id(part)}
       label={label}
+      required={part !== "preheader"}
       hint={hint}
       error={error(part)}
       action={
@@ -928,12 +941,13 @@ function Message({ code, event, message, errors, onChange, onAnswer }) {
       {line(
         "preheader",
         t("Preview text"),
-        t("Optional. Inboxes show it after the subject."),
+        t("Inboxes show it after the subject."),
       )}
       {line("heading", t("Email heading"))}
       <Field
         id={id("body")}
         label={t("Email message")}
+        required
         hint={t("Text only: links and images are left out of these emails.")}
         error={error("body")}
         action={

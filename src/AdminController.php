@@ -105,8 +105,10 @@ final class AdminController
         }
         if ($action === 'delete') {
             $this->store->delete($key ?? abort(422), $version);
+            // From the list back to the list as it was, with its search and filters. From the editor to all of it.
+            $from = url()->previous();
 
-            return $this->done($request, $request->url(), __('Notification deleted.'));
+            return $this->done($request, strtok($from, '?') === $request->url() ? $from : $request->url(), __('Notification deleted.'));
         }
         if ($action === 'switch') {
             // Only this, so the rest is as the store has it.

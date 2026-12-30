@@ -15,7 +15,8 @@ import React, {
   router,
   t,
   ui,
-  useConfirm,
+  useFilters,
+  useFresh,
   useReadOnly,
   valueLabel,
 } from "./panel.jsx";
@@ -30,11 +31,15 @@ const {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   PageHeader,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   SearchInput,
   SettingsLayout,
   Switch,
   toast,
   useBreadcrumbs,
+  useConfirm,
 } = ui;
 
 const conditions = (event, rule) =>
@@ -61,8 +66,8 @@ function Rules({ events, rules, versions, can }) {
     { label: t("Settings"), href: adminUrl("settings") },
     { label: t("Email notifications") },
   ]);
-  const [search, setSearch] = React.useState("");
-  const [only, setOnly] = React.useState("");
+  useFresh();
+  const [[search, only], keep, clear] = useFilters("search", "event");
   const [confirm, dialog] = useConfirm();
   const readOnly = useReadOnly();
   const canCreate =
@@ -131,7 +136,7 @@ function Rules({ events, rules, versions, can }) {
     confirm(
       t("Delete “:name”? This can’t be undone.", { name: row.rule.name }),
       () => post("delete", row.id),
-      t("Delete"),
+      { label: t("Delete"), destructive: true },
     );
 
   return (
@@ -143,14 +148,16 @@ function Rules({ events, rules, versions, can }) {
         description={t(
           "Choose which emails are sent automatically, and who gets them.",
         )}
-        actions={
-          can.history && (
-            <Button variant="outline" asChild>
-              <Link href={`${home()}?view=history`}>
-                <Icon name="history" /> {t("Delivery history")}
-              </Link>
-            </Button>
-          )
+        menu={
+          can.history
+            ? [
+                {
+                  label: t("Delivery history"),
+                  icon: <Icon name="history" />,
+                  href: `${home()}?view=history`,
+                },
+              ]
+            : []
         }
         primary={
           canCreate && (
@@ -163,11 +170,11 @@ function Rules({ events, rules, versions, can }) {
         }
       />
       {readOnly && <ReadOnlyNote />}
-      {all.length > FEW && (
+      {(all.length > FEW || search || only) && (
         <div className="sn-row">
           <SearchInput
             value={search}
-            onSearch={setSearch}
+            onSearch={(search) => keep({ search })}
             aria-label={t("Search")}
             placeholder={t("Search…")}
           />
@@ -175,7 +182,7 @@ function Rules({ events, rules, versions, can }) {
             <Filter
               label={t("Event")}
               value={only}
-              onChange={setOnly}
+              onChange={(event) => keep({ event })}
               options={used.map((key) => ({
                 value: key,
                 label: events[key].label,
@@ -185,23 +192,19 @@ function Rules({ events, rules, versions, can }) {
         </div>
       )}
       <List
-        total={all.length}
         rows={rows}
+        onClear={search || only ? clear : undefined}
         empty={
-          all.length ? (
-            t("Nothing matches.")
-          ) : (
-            <>
-              <span>{t("No email notifications yet.")}</span>
-              <span>
-                {canCreate
-                  ? t(
-                      "Create one, and it’s sent by itself when its event happens.",
-                    )
-                  : t("There is no event that can send one yet.")}
-              </span>
-            </>
-          )
+          <>
+            <span>{t("No email notifications yet.")}</span>
+            <span>
+              {canCreate
+                ? t(
+                    "Create one, and it’s sent by itself when its event happens.",
+                  )
+                : t("There is no event that can send one yet.")}
+            </span>
+          </>
         }
         columns={[
           {
@@ -223,7 +226,7 @@ function Rules({ events, rules, versions, can }) {
           {
             key: "event",
             label: t("Event"),
-            cell: ({ id, event, when }) => (
+            cell: ({ id, rule, event, when }) => (
               <>
                 {event.label}
                 {when && (
@@ -231,7 +234,20 @@ function Rules({ events, rules, versions, can }) {
                     {t("Only if :conditions", { conditions: when })}
                   </p>
                 )}
-                {several.has(id) && <p className="sn-hint">{event.overlap}</p>}
+                {several.has(id) && (
+                  <p className="sn-hint">
+                    <Popover>
+                      <PopoverTrigger className="sn-more">
+                        {t(":count active for this event", {
+                          count: active[rule.event],
+                        })}
+                      </PopoverTrigger>
+                      <PopoverContent align="start" className="sn-overlap">
+                        {event.overlap}
+                      </PopoverContent>
+                    </Popover>
+                  </p>
+                )}
               </>
             ),
           },

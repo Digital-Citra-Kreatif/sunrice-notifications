@@ -8,10 +8,12 @@ import React, {
   router,
   t,
   ui,
+  useFilters,
+  useFresh,
   useReadOnly,
 } from "./panel.jsx";
 
-const { Badge, Button, PageHeader, useBreadcrumbs } = ui;
+const { Badge, Button, PageHeader, formatDateTime, useBreadcrumbs } = ui;
 
 /** Each status: its badge, and what it means where that isn't plain. Never the mailer's own error. */
 const STATUSES = {
@@ -35,12 +37,6 @@ const STATUSES = {
   ],
 };
 
-const time = (iso) =>
-  new Date(iso).toLocaleString(document.documentElement.lang || undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-
 export default function History({ history, can }) {
   useBreadcrumbs([
     { label: t("Settings"), href: adminUrl("settings") },
@@ -50,8 +46,8 @@ export default function History({ history, can }) {
     },
     { label: t("Delivery history") },
   ]);
-  const [only, setOnly] = React.useState("");
-  const [status, setStatus] = React.useState("");
+  useFresh();
+  const [[only, status], keep, clear] = useFilters("event", "status");
   const [busy, setBusy] = React.useState(false);
   const readOnly = useReadOnly();
   const names = Object.fromEntries(history.map((h) => [h.event, h.label]));
@@ -80,7 +76,7 @@ export default function History({ history, can }) {
       label: t("Time"),
       cell: (h) => (
         <time className="sn-nowrap" dateTime={h.created_at}>
-          {time(h.created_at)}
+          {formatDateTime(h.created_at)}
         </time>
       ),
     },
@@ -132,12 +128,12 @@ export default function History({ history, can }) {
             : undefined
         }
       />
-      {history.length > FEW && (
+      {(history.length > FEW || only || status) && (
         <div className="sn-row">
           <Filter
             label={t("Event")}
             value={only}
-            onChange={setOnly}
+            onChange={(event) => keep({ event })}
             options={Object.entries(names).map(([value, label]) => ({
               value,
               label,
@@ -146,7 +142,7 @@ export default function History({ history, can }) {
           <Filter
             label={t("Status")}
             value={status}
-            onChange={setStatus}
+            onChange={(status) => keep({ status })}
             options={Object.keys(STATUSES)
               .filter((value) => has.has(value))
               .map((value) => ({ value, label: t(STATUSES[value][0]) }))}
@@ -156,14 +152,10 @@ export default function History({ history, can }) {
       <List
         columns={columns}
         rows={rows}
-        total={history.length}
-        empty={
-          history.length
-            ? t("Nothing matches.")
-            : t(
-                "Nothing sent yet. Emails show up here once an event sends one.",
-              )
-        }
+        onClear={only || status ? clear : undefined}
+        empty={t(
+          "Nothing sent yet. Emails show up here once an event sends one.",
+        )}
       />
     </>
   );

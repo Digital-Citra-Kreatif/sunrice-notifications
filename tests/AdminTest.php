@@ -235,6 +235,17 @@ final class AdminTest extends TestCase
         $this->assertArrayNotHasKey($key, app(Store::class)->rules());
     }
 
+    public function test_deleting_goes_back_to_the_list_as_it_was(): void
+    {
+        $rule = $this->rule();
+        $this->editor('manage');
+        foreach ([self::URL.'?search=mine&event=studio.booking.confirmed' => self::URL.'?search=mine&event=studio.booking.confirmed', self::URL.'/x/edit' => self::URL, 'https://elsewhere.example/?a=b' => self::URL] as $from => $to) {
+            $key = app(Store::class)->save(null, $rule);
+            $data = ['action' => 'delete', 'key' => $key, 'version' => $this->version($key)];
+            $this->from($from)->post(self::URL, $data, ['X-Inertia' => 'true', 'X-Inertia-Version' => AdminAssets::inertiaVersion(app(Panel::class))])->assertRedirect($to);
+        }
+    }
+
     public function test_a_colleagues_change_is_not_overwritten(): void
     {
         $rule = $this->rule(['name' => 'Mine']);
