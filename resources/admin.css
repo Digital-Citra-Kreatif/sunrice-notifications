@@ -65,6 +65,18 @@
   padding: 0.75rem;
   font-size: 0.875rem;
 }
+.sn-refused {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px solid var(--destructive);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  color: var(--destructive);
+  font-size: 0.875rem;
+}
 .sn-nowrap,
 .sn-unsaved {
   white-space: nowrap;

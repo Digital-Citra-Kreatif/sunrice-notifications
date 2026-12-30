@@ -25,7 +25,8 @@ final class NotificationsPlugin extends BasePlugin
         }
         $panel->defaultRole('administrator', ['!notifications.*']);
         $panel->privilegedPermissions('notifications.*');
-        $panel->navigation(NavigationItem::make('email-notifications')->label('Email notifications')->url('email-notifications')->icon('mail')->inSettings()->permission('notifications.manage'));
+        $panel->navigation(NavigationItem::make('email-notifications')->label('Email notifications')->url('email-notifications')->icon('mail')->inSettings()
+            ->visible(fn ($user) => $user->can('notifications.manage') || $user->can('notifications.history')));
         $panel->routes(function () {
             Route::get('email-notifications', [AdminController::class, 'index'])->name('email-notifications');
             Route::get('email-notifications/create', [AdminController::class, 'create'])->name('email-notifications.create');
