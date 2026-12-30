@@ -22,18 +22,23 @@ final class AdminController
     /** The list, or with ?view=history what was sent. */
     public function index(Request $request)
     {
-        Gate::authorize('notifications.manage');
         $can = $this->can();
-        $rules = $this->store->rules();
+        // Who may only see the history gets it at the address in the menu.
+        $history = $can['history'] && ($request->query('view') === 'history' || ! $can['manage']);
+        if (! $history) {
+            Gate::authorize('notifications.manage');
+        }
+        $rules = $can['manage'] ? $this->store->rules() : [];
         if (! $can['route']) {
             $rules = array_filter($rules, fn ($r) => ! $r['addresses'] && ! $r['roles']);
         }
 
         return $this->page('Index', $request, [
-            'events' => array_map(fn ($e) => $e->editor(), $this->registry->all()),
+            'events' => $can['manage'] ? array_map(fn ($e) => $e->editor(), $this->registry->all()) : [],
             'rules' => $rules,
+            'versions' => array_map($this->store->version(...), $rules),
             'can' => $can,
-            'view' => $can['history'] && $request->query('view') === 'history' ? 'history' : 'rules',
+            'view' => $history ? 'history' : 'rules',
             'history' => $can['history'] ? $this->store->table('sn_deliveries')->latest()->limit(100)->get(['id', 'event', 'status', 'created_at'])
                 ->each(function ($row) {
                     $row->label = isset($this->registry->all()[$row->event]) ? $this->registry->get($row->event)->title() : Definition::readable($row->event);
@@ -64,17 +69,21 @@ final class AdminController
         Gate::authorize('notifications.manage');
         $rule = $this->rule($key);
 
-        return $this->editor($request, $key, $rule, [$rule['event'] => $this->registry->get($rule['event'])]);
+        // Just after a save it's the version of that save: a colleague's of a moment later is one they haven't seen.
+        $version = session('notification_saved')[$key] ?? $this->store->version($rule);
+
+        return $this->editor($request, $key, $rule, [$rule['event'] => $this->registry->get($rule['event'])], $version);
     }
 
     public function action(Request $request)
     {
-        Gate::authorize('notifications.manage');
-        $data = $request->validate(['action' => 'required|in:save,preview,test,delete,retry', 'key' => 'nullable|string|max:130', 'rule' => 'nullable|array', 'locale' => 'nullable|string|max:16']);
+        Gate::authorize($request->input('action') === 'retry' ? 'notifications.history' : 'notifications.manage');
+        $data = $request->validate(['action' => 'required|in:save,switch,preview,test,delete,retry', 'key' => 'nullable|string|max:130', 'rule' => 'nullable|array', 'enabled' => 'required_if:action,switch|boolean', 'locale' => 'nullable|string|max:16', 'version' => 'nullable|string|max:40']);
         $action = $data['action'];
         $key = $data['key'] ?? null;
+        // The screens always say which version they show. Other callers may leave it out, and then the last save wins.
+        $version = $data['version'] ?? ($request->header('X-Inertia') ? '' : null);
         if ($action === 'retry') {
-            Gate::authorize('notifications.history');
             Gate::authorize('notifications.retry');
             try {
                 app(Engine::class)->retry($key ?? abort(422));
@@ -95,9 +104,13 @@ final class AdminController
             }
         }
         if ($action === 'delete') {
-            $this->store->delete($key ?? abort(422));
+            $this->store->delete($key ?? abort(422), $version);
 
             return $this->done($request, $request->url(), __('Notification deleted.'));
+        }
+        if ($action === 'switch') {
+            // Only this, so the rest is as the store has it.
+            $data['rule'] = [...$old ?? abort(422), 'enabled' => (bool) $data['enabled']];
         }
         $rule = $data['rule'] ?? abort(422);
         if (is_array($rule['messages'] ?? null)) {
@@ -121,8 +134,13 @@ final class AdminController
         if ($errors = Rules::errors($event, $rule)) {
             throw ValidationException::withMessages($errors);
         }
-        if ($action === 'save') {
-            $saved = $this->store->save($key, $rule);
+        if ($action === 'save' || $action === 'switch') {
+            try {
+                $saved = $this->store->save($key, $rule, $version);
+            } catch (ValidationException $e) {
+                throw $action === 'save' ? $e : ValidationException::withMessages(['version' => __('This notification was changed or deleted in the meantime, so nothing was saved. The list is up to date now.')]);
+            }
+            $request->hasSession() && $request->session()->flash('notification_saved', [$saved => $this->store->version(Store::clean($rule))]);
             if (! $request->header('X-Inertia')) {
                 return response()->json(['key' => $saved]);
             }
@@ -164,7 +182,7 @@ final class AdminController
     private function can(): array
     {
         $can = [];
-        foreach (['route', 'test', 'history', 'retry'] as $ability) {
+        foreach (['manage', 'route', 'test', 'history', 'retry'] as $ability) {
             $can[$ability] = Gate::allows('notifications.'.$ability);
         }
 
@@ -184,7 +202,7 @@ final class AdminController
     }
 
     /** @param  array<string, Definition>  $events  those to choose from */
-    private function editor(Request $request, ?string $key, array $rule, array $events)
+    private function editor(Request $request, ?string $key, array $rule, array $events, ?string $version = null)
     {
         if ($this->registry->get($rule['event'])->providersOnly) {
             $rule = [...$rule, 'roles' => [], 'addresses' => []];
@@ -195,6 +213,7 @@ final class AdminController
         return $this->page('Edit', $request, [
             'id' => $key,
             'rule' => $rule,
+            'version' => $version,
             'events' => array_map(fn ($e) => [...$e->editor(), 'others' => $others[$e->key] ?? 0], $events),
             'operators' => Rules::OPS,
             'roles' => $can['route'] ? app(Context::class)->roles() : [],

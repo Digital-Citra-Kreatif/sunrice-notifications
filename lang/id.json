@@ -132,5 +132,15 @@
     "Number of seats": "Jumlah kursi",
     "Paid": "Sudah dibayar",
     "The guest who booked": "Tamu yang memesan",
-    "Payment receipt": "Bukti pembayaran"
+    "Payment receipt": "Bukti pembayaran",
+    "A colleague saved this while you were working on it. What you typed is still here, and not saved.": "Admin lain baru saja menyimpan halaman ini. Isian Anda masih ada di sini, tetapi belum disimpan.",
+    "A colleague changed this notification after you opened it, so it isn’t deleted.": "Notifikasi ini belum dihapus karena baru saja diubah admin lain.",
+    "A colleague deleted this notification. What you typed is still here, and not saved.": "Notifikasi ini sudah dihapus admin lain. Isian Anda masih ada di sini, tetapi belum disimpan.",
+    "You can no longer change this notification. What you typed is still here, and not saved.": "Anda tidak bisa lagi mengubah notifikasi ini. Isian Anda masih ada di sini, tetapi belum disimpan.",
+    "Load theirs": "Muat versi mereka",
+    "Save mine anyway": "Tetap simpan versi saya",
+    "Save your version over theirs? Their changes are replaced.": "Simpan versi Anda menimpa versi mereka? Perubahan mereka akan diganti.",
+    "Delete anyway": "Tetap hapus",
+    "Save as a new notification": "Simpan sebagai notifikasi baru",
+    "This notification was changed or deleted in the meantime, so nothing was saved. The list is up to date now.": "Notifikasi ini baru saja diubah atau dihapus, jadi belum ada yang disimpan. Daftar sudah diperbarui."
 }

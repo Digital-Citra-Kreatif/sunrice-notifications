@@ -72,8 +72,20 @@ export default function Edit(props) {
   );
 }
 
-function Editor({ id, rule: saved, events, operators, roles, can }) {
+function Editor({
+  id,
+  rule: saved,
+  version,
+  events,
+  operators,
+  roles,
+  can,
+}) {
   const form = useForm(saved);
+  // The version this form was filled in from. A refused save brings the colleague's, and never puts it in place of what is typed.
+  const [seen, setSeen] = React.useState(version);
+  const [refused, setRefused] = React.useState(null);
+  const own = refused === "gone" ? null : id;
   const rule = form.data;
   const event = events[rule.event];
   const errors = form.errors;
@@ -87,7 +99,7 @@ function Editor({ id, rule: saved, events, operators, roles, can }) {
   const [preview, setPreview] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
   // The message editor reads its text once: a new number shows it a new one.
-  const [version, setVersion] = React.useState(0);
+  const [round, setRound] = React.useState(0);
   const [confirm, dialog] = useConfirm();
   const readOnly = useReadOnly();
   const title = id ? saved.name : t("New notification");
@@ -111,7 +123,7 @@ function Editor({ id, rule: saved, events, operators, roles, can }) {
     form.clearErrors();
     setTyped("");
     if (!data.messages[lang]) setLang(firstLanguage(data.messages));
-    setVersion((v) => v + 1);
+    setRound((r) => r + 1);
   };
 
   /** Shows the first problem, also when it's in the other language. */
@@ -133,13 +145,29 @@ function Editor({ id, rule: saved, events, operators, roles, can }) {
     return true;
   };
 
-  const save = () => {
+  /** A change to a notification that may be a colleague's by now, or gone. */
+  const visit = (action) => ({
+    preserveScroll: true,
+    onError: (found) => (found.version ? setRefused(action) : reveal(found)),
+    // The panel's page for these would take the place of what is typed.
+    onHttpException: ({ status }) => {
+      if (!id || (status !== 403 && status !== 404)) return;
+      setRefused(status === 404 ? "gone" : "denied");
+      // Saved as a new one and refused: its errors went to the page that is gone, so ask for them here.
+      if (own === null) run("preview");
+      return false;
+    },
+  });
+  const save = (over = {}) => {
     if (form.processing || readOnly || unfinished()) return;
-    form.transform((data) => ({ action: "save", key: id, rule: data }));
+    const as = { key: id, version: seen, ...over };
+    setSeen(as.version);
+    setRefused(null);
+    form.transform((data) => ({ action: "save", ...as, rule: data }));
     form.post(home(), {
-      preserveScroll: true,
-      onError: reveal,
+      ...visit("save"),
       onSuccess: (page) => {
+        setSeen(page.props.version);
         const cleaned = Object.values(rule.messages).some((m) =>
           DROPPED.test(m.body),
         );
@@ -148,7 +176,7 @@ function Editor({ id, rule: saved, events, operators, roles, can }) {
       },
     });
   };
-  useUnsavedChanges(form.isDirty, save);
+  useUnsavedChanges(form.isDirty, () => save());
 
   /**
    * Preview and test work with what's on screen, saved or not. The button isn't disabled meanwhile:
@@ -167,7 +195,7 @@ function Editor({ id, rule: saved, events, operators, roles, can }) {
           Accept: "application/json",
           "X-XSRF-TOKEN": decodeURIComponent(token ?? ""),
         },
-        body: JSON.stringify({ action, key: id, rule, locale: lang }),
+        body: JSON.stringify({ action, key: own, rule, locale: lang }),
       });
       if (response.status === 422) {
         const found = Object.entries((await response.json()).errors ?? {});
@@ -205,7 +233,19 @@ function Editor({ id, rule: saved, events, operators, roles, can }) {
   const remove = () =>
     confirm(
       t("Delete “:name”? This can’t be undone.", { name: saved.name }),
-      () => router.post(home(), { action: "delete", key: id }),
+      () => {
+        setRefused(null);
+        router.post(
+          home(),
+          // After a refusal the question names what the colleague made of it.
+          {
+            action: "delete",
+            key: id,
+            version: refused === "delete" ? version : seen,
+          },
+          visit("delete"),
+        );
+      },
       t("Delete"),
     );
 
@@ -327,6 +367,25 @@ function Editor({ id, rule: saved, events, operators, roles, can }) {
         </span>
       </PageHeader>
       {readOnly && <ReadOnlyNote />}
+      {refused && (
+        <Refused
+          why={refused}
+          onTheirs={() => {
+            setSeen(version);
+            setRefused(null);
+            restart(saved);
+          }}
+          onMine={() =>
+            confirm(
+              t("Save your version over theirs? Their changes are replaced."),
+              () => save({ version }),
+              t("Save mine anyway"),
+            )
+          }
+          onNew={() => save({ key: null })}
+          onDelete={remove}
+        />
+      )}
       <FieldError message={errors.rule} />
 
       <CollapsibleCardGroup className="sn-cards">
@@ -455,7 +514,7 @@ function Editor({ id, rule: saved, events, operators, roles, can }) {
           >
             {(code) => (
               <Message
-                key={`${rule.event}-${version}`}
+                key={`${rule.event}-${round}`}
                 code={code}
                 event={event}
                 message={rule.messages[code]}
@@ -510,6 +569,54 @@ function Editor({ id, rule: saved, events, operators, roles, can }) {
         </DialogContent>
       </Dialog>
     </form>
+  );
+}
+
+/** In sight, also for who saved with the keyboard from the end of the form. */
+const inSight = (box) => box?.scrollIntoView({ block: "center" });
+
+/** Under the title: a colleague was first. What is typed stays until somebody chooses. */
+function Refused({ why, onTheirs, onMine, onNew, onDelete }) {
+  const message = {
+    save: t(
+      "A colleague saved this while you were working on it. What you typed is still here, and not saved.",
+    ),
+    delete: t(
+      "A colleague changed this notification after you opened it, so it isn’t deleted.",
+    ),
+    gone: t(
+      "A colleague deleted this notification. What you typed is still here, and not saved.",
+    ),
+    denied: t(
+      "You can no longer change this notification. What you typed is still here, and not saved.",
+    ),
+  }[why];
+  const [label, onClick] = {
+    save: [t("Save mine anyway"), onMine],
+    delete: [t("Delete anyway"), onDelete],
+    gone: [t("Save as a new notification"), onNew],
+  }[why] ?? [null];
+  return (
+    <div ref={inSight} role="alert" className="sn-refused">
+      <span>{message}</span>
+      <span className="sn-row">
+        {["save", "delete"].includes(why) && (
+          <Button type="button" variant="outline" size="sm" onClick={onTheirs}>
+            {t("Load theirs")}
+          </Button>
+        )}
+        {label && (
+          <Button
+            type="button"
+            variant={why === "gone" ? "outline" : "destructive"}
+            size="sm"
+            onClick={onClick}
+          >
+            {label}
+          </Button>
+        )}
+      </span>
+    </div>
   );
 }
 

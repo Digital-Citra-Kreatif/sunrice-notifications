@@ -33,6 +33,7 @@ const {
   SearchInput,
   SettingsLayout,
   Switch,
+  toast,
   useBreadcrumbs,
 } = ui;
 
@@ -55,7 +56,7 @@ export default function Index(props) {
   );
 }
 
-function Rules({ events, rules, can }) {
+function Rules({ events, rules, versions, can }) {
   useBreadcrumbs([
     { label: t("Settings"), href: adminUrl("settings") },
     { label: t("Email notifications") },
@@ -106,11 +107,30 @@ function Rules({ events, rules, can }) {
   );
   const used = order.filter((key) => all.some((row) => row.rule.event === key));
 
-  const post = (data) => router.post(home(), data, { preserveScroll: true });
+  /** What a colleague changed meanwhile stays as it is: the panel says why, the list shows it, and whoever still wants to asks again. */
+  const post = (action, id, data) =>
+    router.post(
+      home(),
+      { action, key: id, version: versions[id], ...data },
+      {
+        preserveScroll: true,
+        // Deleted, or no longer for this person: no page of its own for that.
+        onHttpException: ({ status }) => {
+          if (status !== 403 && status !== 404) return;
+          router.reload();
+          toast.error(
+            t(
+              "This notification was changed or deleted in the meantime, so nothing was saved. The list is up to date now.",
+            ),
+          );
+          return false;
+        },
+      },
+    );
   const remove = (row) =>
     confirm(
       t("Delete “:name”? This can’t be undone.", { name: row.rule.name }),
-      () => post({ action: "delete", key: row.id }),
+      () => post("delete", row.id),
       t("Delete"),
     );
 
@@ -228,11 +248,7 @@ function Rules({ events, rules, can }) {
                   checked={rule.enabled}
                   disabled={readOnly}
                   onCheckedChange={(enabled) =>
-                    post({
-                      action: "save",
-                      key: id,
-                      rule: { ...rule, enabled },
-                    })
+                    post("switch", id, { enabled })
                   }
                 />
               ),

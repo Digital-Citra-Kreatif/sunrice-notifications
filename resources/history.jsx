@@ -44,7 +44,10 @@ const time = (iso) =>
 export default function History({ history, can }) {
   useBreadcrumbs([
     { label: t("Settings"), href: adminUrl("settings") },
-    { label: t("Email notifications"), href: home() },
+    {
+      label: t("Email notifications"),
+      href: can.manage ? home() : undefined,
+    },
     { label: t("Delivery history") },
   ]);
   const [only, setOnly] = React.useState("");
@@ -123,7 +126,11 @@ export default function History({ history, can }) {
       <PageHeader
         title={t("Delivery history")}
         description={t("The latest 100 emails, newest first.")}
-        back={{ href: home(), label: t("Back to email notifications") }}
+        back={
+          can.manage
+            ? { href: home(), label: t("Back to email notifications") }
+            : undefined
+        }
       />
       {history.length > FEW && (
         <div className="sn-row">

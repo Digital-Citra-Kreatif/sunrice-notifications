@@ -147,6 +147,12 @@ final class AdminTest extends TestCase
         return $this->from(self::URL)->post(self::URL, $data, ['X-Inertia' => 'true', 'X-Inertia-Version' => AdminAssets::inertiaVersion(app(Panel::class))]);
     }
 
+    /** What a page opened now would send along. */
+    private function version(string $key): string
+    {
+        return $this->open()->json('props.versions')[$key];
+    }
+
     private function rule(array $changes = []): array
     {
         app(Registry::class)->register($definition = BookingConfirmed::definition());
@@ -220,13 +226,97 @@ final class AdminTest extends TestCase
         $created = $this->send(['action' => 'save', 'rule' => $rule])->assertSessionHas('success', 'Notification created. It stays off until you turn it on.');
         $key = (string) DB::table('sn_rules')->value('key');
         $created->assertRedirect(self::URL."/$key/edit");
-        $this->send(['action' => 'save', 'key' => $key, 'rule' => [...$rule, 'enabled' => true]])->assertRedirect(self::URL)->assertSessionHas('success', 'Notification saved.');
+        $this->send(['action' => 'save', 'key' => $key, 'version' => $this->version($key), 'rule' => [...$rule, 'enabled' => true]])->assertRedirect(self::URL)->assertSessionHas('success', 'Notification saved.');
         $this->assertTrue(app(Store::class)->rules()[$key]['enabled']);
         $this->send(['action' => 'save', 'key' => $key, 'rule' => [...$rule, 'addresses' => ['team@example.org']]])->assertForbidden();
         $this->send(['action' => 'test', 'rule' => $rule])->assertForbidden();
         $this->send(['action' => 'delete', 'key' => 'system:studio.booking.confirmed'])->assertForbidden();
-        $this->send(['action' => 'delete', 'key' => $key])->assertRedirect(self::URL)->assertSessionHas('success', 'Notification deleted.');
+        $this->send(['action' => 'delete', 'key' => $key, 'version' => $this->version($key)])->assertRedirect(self::URL)->assertSessionHas('success', 'Notification deleted.');
         $this->assertArrayNotHasKey($key, app(Store::class)->rules());
+    }
+
+    public function test_a_colleagues_change_is_not_overwritten(): void
+    {
+        $rule = $this->rule(['name' => 'Mine']);
+        $store = app(Store::class);
+        $this->editor('manage');
+        foreach ([$store->save(null, $rule), 'system:studio.booking.confirmed'] as $key) {
+            $seen = $this->version($key);
+            $this->assertSame($seen, $this->open("/$key/edit")->json('props.version'));
+            $store->save($key, [...$rule, 'name' => 'Theirs']);
+            foreach ([['version' => $seen], []] as $version) {
+                $this->send(['action' => 'switch', 'key' => $key, 'enabled' => false, ...$version])->assertRedirect(self::URL)->assertSessionHasErrors(['version' => 'This notification was changed or deleted in the meantime, so nothing was saved. The list is up to date now.']);
+                $this->send(['action' => 'save', 'key' => $key, 'rule' => [...$rule, 'enabled' => false], ...$version])->assertRedirect(self::URL)->assertSessionHasErrors('version');
+                if (Str::isUuid($key)) {
+                    $this->send(['action' => 'delete', 'key' => $key, ...$version])->assertRedirect(self::URL)->assertSessionHasErrors('version');
+                }
+            }
+            $this->assertSame('Theirs', $store->rules()[$key]['name']);
+
+            // Mine anyway: with the version that is there now.
+            $this->send(['action' => 'save', 'key' => $key, 'rule' => $rule, 'version' => $this->version($key)])->assertSessionHasNoErrors();
+            $this->assertSame('Mine', $store->rules()[$key]['name']);
+            $this->send(['action' => 'switch', 'key' => $key, 'enabled' => false, 'version' => $this->version($key)])->assertSessionHasNoErrors();
+            $this->assertSame([...$rule, 'enabled' => false], $store->rules()[$key]);
+        }
+    }
+
+    public function test_one_person_can_go_on_saving(): void
+    {
+        $rule = $this->rule();
+        $store = app(Store::class);
+        $this->editor('manage');
+        foreach ([$store->save(null, $rule), 'system:studio.booking.confirmed'] as $key) {
+            $version = $this->open("/$key/edit")->json('props.version');
+            foreach (['One', 'Two', 'Two'] as $name) {
+                $save = ['action' => 'save', 'key' => $key, 'version' => $version, 'rule' => [...$rule, 'name' => $name]];
+                $this->send($save)->assertSessionHasNoErrors();
+                // A double click sends it twice.
+                $this->send($save)->assertSessionHasNoErrors();
+                $version = $this->open("/$key/edit")->json('props.version');
+            }
+        }
+        // The name of a built-in one follows the language, and that is no change.
+        $built = $store->rules()[$key = 'system:studio.booking.confirmed'];
+        DB::table('sn_rules')->where('key', $key)->delete();
+        $version = $this->version($key);
+        app()->setLocale('id');
+        $this->assertNotSame($rule['name'], $store->rules()[$key]['name']);
+        $store->save($key, $built, $version);
+        $this->assertSame('Two', $store->rules()[$key]['name']);
+    }
+
+    public function test_a_change_right_after_my_save_counts_as_not_seen(): void
+    {
+        $rule = $this->rule();
+        $store = app(Store::class);
+        $this->editor('manage');
+        $key = $store->save(null, $rule);
+        $this->send(['action' => 'save', 'key' => $key, 'version' => $this->version($key), 'rule' => [...$rule, 'name' => 'Mine']])->assertSessionHasNoErrors();
+        $store->save($key, [...$rule, 'name' => 'Theirs']);
+        $version = $this->open("/$key/edit")->json('props.version');
+        $this->send(['action' => 'save', 'key' => $key, 'version' => $version, 'rule' => $rule])->assertSessionHasErrors('version');
+        $this->assertSame('Theirs', $store->rules()[$key]['name']);
+    }
+
+    public function test_only_the_history_permission_opens_only_the_history(): void
+    {
+        $rule = $this->rule();
+        $key = app(Store::class)->save(null, $rule);
+        $staff = $this->editor('history');
+        foreach (['', '?view=history'] as $page) {
+            $this->open($page)->assertOk()->assertJsonPath('props.view', 'history')->assertJsonPath('props.rules', [])->assertJsonPath('props.events', [])
+                ->assertJsonPath('props.can.manage', false)->assertJsonFragment(['key' => 'email-notifications', 'label' => 'Email notifications', 'url' => 'email-notifications']);
+        }
+        foreach (['/create', "/$key/edit"] as $page) {
+            $this->open($page)->assertForbidden();
+        }
+        foreach (['save', 'switch', 'delete', 'preview', 'test', 'retry'] as $action) {
+            $this->postJson(self::URL, compact('action', 'key', 'rule'))->assertForbidden();
+        }
+        // Trying again belongs to the history.
+        $staff->givePermissionTo('notifications.retry');
+        $this->postJson(self::URL, ['action' => 'retry', 'key' => (string) Str::uuid()])->assertStatus(409);
     }
 
     public function test_errors_come_back_per_field(): void
