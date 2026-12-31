@@ -82,6 +82,8 @@ The message toolbar uses `RichTextEditor` with `hideTools` to omit Link and Divi
 
 Add `$panel->plugin(\Sunrice\Notifications\NotificationsPlugin::make())` in the panel provider and run `php artisan sunrice:assets`. The checked-in bundle uses the panel’s own components, light and dark, in English and Indonesian. On a phone the lists show as cards.
 
+The panel shares its Indonesian dictionary with other plugins. In the booking example, **Lunas** is the label for the `paid` condition. **Belum dipastikan** in delivery history means the mail server did not confirm delivery. The email may have arrived, so it is not retried automatically.
+
 **Settings → Email notifications** has three screens:
 
 - **The list** shows each notification with its event, conditions, recipients and an active switch. The row menu edits, duplicates or deletes. Built-in notifications can be turned off but not deleted. When a notification was changed since the list was opened, switching or deleting it does nothing yet: the list shows the change first. Search and an event filter appear once there are more than a few, and are kept in the address. When several active notifications share an event, the first one says how many, and a click on that says what happens. **Delivery history** is in the ⋮ menu.

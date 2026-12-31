@@ -360,6 +360,14 @@ final class AdminTest extends TestCase
         $this->assertSame([], array_values(array_filter(array_keys($mine), fn ($text) => ! str_contains($code, $text))), 'No longer used');
         // One language file per app: a different word here would change the panel’s own screens.
         $this->assertSame([], array_diff_assoc(array_intersect_key($mine, $panel), $panel));
+        // Commerce shares these keys even when the two packages load in a different order.
+        $this->assertSame([], array_diff_assoc([
+            'Enter a number.' => 'Masukkan angka.',
+            'Enter a value.' => 'Masukkan nilai.',
+            'Needs attention' => 'Perlu ditangani',
+            'Not confirmed' => 'Belum dipastikan',
+            'Paid' => 'Lunas',
+        ], $mine));
         foreach ($mine as $english => $indonesian) {
             preg_match_all('/:[a-z]+/', $english, $a);
             preg_match_all('/:[a-z]+/', $indonesian, $b);
