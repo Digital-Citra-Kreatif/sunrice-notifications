@@ -10,10 +10,10 @@
     "require-dev": {
         "orchestra/testbench": "^11.0",
         "laravel/pint": "^1.0",
-        "sunrice/admin": "^0.8.31"
+        "sunrice/admin": "^0.8.33"
     },
     "conflict": {
-        "sunrice/admin": "<0.8.31"
+        "sunrice/admin": "<0.8.33"
     },
     "autoload": {
         "psr-4": {

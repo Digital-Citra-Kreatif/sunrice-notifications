@@ -959,16 +959,15 @@ function Message({ code, event, message, errors, onChange, onAnswer }) {
         }
       >
         {() => (
-          <div className="sn-message">
-            <RichTextEditor
-              id={id("body")}
-              labelledBy={`${id("body")}-label`}
-              images={false}
-              invalid={Boolean(error("body"))}
-              value={message.body}
-              onChange={(html) => set("body", html ?? "")}
-            />
-          </div>
+          <RichTextEditor
+            id={id("body")}
+            labelledBy={`${id("body")}-label`}
+            images={false}
+            hideTools={["link", "divider"]}
+            invalid={Boolean(error("body"))}
+            value={message.body}
+            onChange={(html) => set("body", html ?? "")}
+          />
         )}
       </Field>
     </div>
