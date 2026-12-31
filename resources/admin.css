@@ -170,21 +170,6 @@
   color: var(--muted-foreground);
   font-size: 0.75rem;
 }
-/* The panel's text editor always offers these two, and RichText::clean() takes them out: link with its line, divider. */
-.sn-message
-  [role="toolbar"]
-  :is(
-    [aria-label="Link"],
-    [aria-label="Tautan"],
-    [aria-label="Divider"],
-    [aria-label="Garis pemisah"]
-  ),
-.sn-message
-  [role="toolbar"]
-  :is([aria-label="Link"], [aria-label="Tautan"])
-  + span {
-  display: none;
-}
 .sn-preview iframe {
   width: 100%;
   height: min(60vh, 34rem);

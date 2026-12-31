@@ -259,3 +259,26 @@ test("required fields are marked, and changing the event isn't red", () => {
   );
   assert.equal(stars(), 5);
 });
+
+test("the email toolbar omits unsupported tools regardless of panel language", () => {
+  open("Notifications/Edit", `${LIST}/create`, {
+    id: null,
+    rule: rule("a.one", "First"),
+    events: list.events,
+    operators: {},
+    roles: [],
+    can: {},
+  });
+  const editor = one("RichTextEditor");
+  assert.equal(editor.images, false);
+  assert.deepEqual(editor.hideTools, ["link", "divider"]);
+});
+
+test("each row menu has a decorative Lucide ellipsis", () => {
+  open("Notifications/Index", LIST, list);
+  assert.equal(all("circle").length, 3 * rows());
+  for (const { props } of all("svg")) {
+    assert.equal(props["aria-hidden"], "true");
+    assert.equal(props.stroke, "currentColor");
+  }
+});

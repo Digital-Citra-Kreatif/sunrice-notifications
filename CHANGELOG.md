@@ -1,0 +1,6 @@
+# Changelog
+
+## Unreleased
+
+- The email editor omits Link and Divider in every panel language. It now requires Sunrice Admin 0.8.33 or later. The standalone Laravel engine still works without Admin.
+- Notification actions use the same Lucide icons as the panel.

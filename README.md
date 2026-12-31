@@ -76,7 +76,9 @@ Under the restored tenant, `prepare(array $payload, string $address): ?Closure` 
 
 ## Sunrice Admin
 
-The editor requires `sunrice/admin` 0.8.31 or later. Upgrade older Admin installations before or alongside Notifications. The Laravel engine works without Admin.
+The editor requires `sunrice/admin` 0.8.33 or later. Upgrade older Admin installations before or alongside Notifications. The Laravel engine works without Admin.
+
+The message toolbar uses `RichTextEditor` with `hideTools` to omit Link and Divider in every language. Images stay disabled. These controls mirror the formatting the server keeps when saving a template.
 
 Add `$panel->plugin(\Sunrice\Notifications\NotificationsPlugin::make())` in the panel provider and run `php artisan sunrice:assets`. The checked-in bundle uses the panel’s own components, light and dark, in English and Indonesian. On a phone the lists show as cards.
 
