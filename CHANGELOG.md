@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.6 - 2026-12-31
+
 - Indonesian validation messages, language tab warnings, delivery statuses and the sample booking payment label now match Commerce.
 
 ## 0.1.5 - 2026-12-31
