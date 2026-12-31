@@ -76,15 +76,15 @@ Under the restored tenant, `prepare(array $payload, string $address): ?Closure` 
 
 ## Sunrice Admin
 
-The editor requires `sunrice/admin` 0.8.22 or later for impersonation detection. Upgrade older Admin installations before or alongside Notifications. The Laravel engine works without Admin.
+The editor requires `sunrice/admin` 0.8.31 or later. Upgrade older Admin installations before or alongside Notifications. The Laravel engine works without Admin.
 
-Add `$panel->plugin(\Sunrice\Notifications\NotificationsPlugin::make())` in the panel provider and run `php artisan sunrice:assets`. The checked-in bundle uses the panel’s own components, light and dark, in English and Indonesian. Panels on `sunrice/admin` 0.8.23 or later show the lists as cards on a phone. On 0.8.22 they scroll sideways, like that version’s other lists.
+Add `$panel->plugin(\Sunrice\Notifications\NotificationsPlugin::make())` in the panel provider and run `php artisan sunrice:assets`. The checked-in bundle uses the panel’s own components, light and dark, in English and Indonesian. On a phone the lists show as cards.
 
 **Settings → Email notifications** has three screens:
 
-- **The list** shows each notification with its event, conditions, recipients and an active switch. The row menu edits, duplicates or deletes. Built-in notifications can be turned off but not deleted. When a notification was changed since the list was opened, switching or deleting it does nothing yet: the list shows the change first. Search and an event filter appear once there are more than a few. When several active notifications share an event, the first one says what happens.
-- **The editor** has its own address per notification (`email-notifications/create` and `email-notifications/{key}/edit`). Mistakes are shown at the field, and leaving with unsaved changes asks first. When a colleague saved first, nothing is overwritten and everything typed stays: load theirs, or save yours anyway. **Insert data** adds a value such as the customer’s name, stored as its `{tag}`. The preview uses example data and the open language. **Send me a test** goes only to the signed-in person, without attachments. New notifications and copies start inactive.
-- **Delivery history** lists the latest 100 emails with their event, time and status, and what the status means. Pending and failed emails can be tried again from the row. Recipients are not shown: they are only kept, encrypted, until the email is sent.
+- **The list** shows each notification with its event, conditions, recipients and an active switch. The row menu edits, duplicates or deletes. Built-in notifications can be turned off but not deleted. When a notification was changed since the list was opened, switching or deleting it does nothing yet: the list shows the change first. Search and an event filter appear once there are more than a few, and are kept in the address. When several active notifications share an event, the first one says how many, and a click on that says what happens. **Delivery history** is in the ⋮ menu.
+- **The editor** has its own address per notification (`email-notifications/create` and `email-notifications/{key}/edit`). Required fields have a red `*`, mistakes are shown at the field, and leaving with unsaved changes asks first. When a colleague saved first, nothing is overwritten and everything typed stays: load theirs, or save yours anyway. **Insert data** adds a value such as the customer’s name, stored as its `{tag}`. The preview uses example data and the open language. **Send me a test** goes only to the signed-in person, without attachments. New notifications and copies start inactive.
+- **Delivery history** lists the latest 100 emails with their event, time and status, and what the status means. Its filters are in the address too. Pending and failed emails can be tried again from the row. Recipients are not shown: they are only kept, encrypted, until the email is sent.
 
 **Panduan singkat** — Buka **Pengaturan → Notifikasi email**, lalu pilih **Notifikasi baru**. Pilih pemicunya, tambahkan syarat jika perlu, lalu tentukan penerimanya. Gunakan **Sisipkan data** untuk memasukkan data seperti nama pelanggan ke dalam pesan. Periksa setiap bahasa lewat **Pratinjau**, atau pilih **Kirim uji coba ke saya** untuk menerima contohnya. Jika sudah siap, aktifkan notifikasi dan simpan.
 
@@ -120,4 +120,4 @@ Never register a reset or OTP event. Account owns identity verification, fixed r
 
 ## Development
 
-Run `composer install`, `composer test` and `vendor/bin/pint --test src database tests`. Testbench uses SQLite in memory with transactional rollback. Tests fake mail or use a mock transport. Rebuild the panel bundle with `npm ci && npm run build`. Every text on the screens needs a line in `lang/id.json` unless the panel already has it. A test checks this.
+Run `composer install`, `composer test` and `vendor/bin/pint --test src database tests`. Testbench uses SQLite in memory with transactional rollback. Tests fake mail or use a mock transport. Rebuild the panel bundle with `npm ci && npm run build`, and test the pages with `npm test`. Every text on the screens needs a line in `lang/id.json` unless the panel already has it. A test checks this.

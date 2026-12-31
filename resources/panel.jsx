@@ -8,15 +8,10 @@ const React = modules.react;
 export default React;
 
 const {
-  Button,
   Card,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Label,
+  ListFooter,
+  NothingMatches,
   Select,
   SelectContent,
   SelectItem,
@@ -39,11 +34,11 @@ export const copyUrl = (key) =>
 const PATHS = {
   plus: "M5 12h14M12 5v14",
   x: "M18 6 6 18M6 6l12 12",
-  dots: "M12 12h.01M19 12h.01M5 12h.01",
+  dots: "M13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM20 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM6 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z",
   trash:
-    "M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+    "M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
   copy: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2ZM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2",
-  send: "m22 2-7 20-4-9-9-4ZM22 2 11 13",
+  send: "M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04zM20.7 3.3 9.34 14.66",
   history:
     "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2",
 };
@@ -54,7 +49,7 @@ export const Icon = ({ name }) => (
     height="24"
     fill="none"
     stroke="currentColor"
-    strokeWidth={name === "dots" ? 3 : 2}
+    strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -73,37 +68,36 @@ export const ReadOnlyNote = () => (
   </p>
 );
 
-/** The panel's confirm dialog, as the CMS's pages have it: confirm(message, onConfirm, label). */
-export function useConfirm() {
-  const [asked, ask] = React.useState(null);
-  const close = () => ask(null);
-  return [
-    (message, onConfirm, label) => ask({ message, onConfirm, label }),
-    <Dialog open={asked !== null} onOpenChange={(open) => !open && close()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("Are you sure?")}</DialogTitle>
-          <DialogDescription>{asked?.message}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={close}>
-            {t("Cancel")}
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={() => {
-              close();
-              asked.onConfirm();
-            }}
-          >
-            {asked?.label}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>,
-  ];
+/**
+ * A list's search and filters, kept in the address: a reload, Back and a copied link show the same rows.
+ * keep({ name: value }) changes them, and an empty value leaves the address.
+ */
+export function useFilters(...names) {
+  const [path, query] = usePage().url.split("?");
+  const now = new URLSearchParams(query);
+  const filters = names.map((name) => now.get(name) ?? "");
+  const keep = (changes) => {
+    for (const [name, value] of Object.entries(changes))
+      value ? now.set(name, value) : now.delete(name);
+    router.replace({
+      url: now.size ? `${path}?${now}` : path,
+      preserveState: true,
+      preserveScroll: true,
+    });
+  };
+  const clear = () =>
+    keep(Object.fromEntries(names.map((name) => [name, ""])));
+  return [filters, keep, clear];
 }
+
+// Back and Forward show a page as it was left. A list then asks for what is there now.
+let back = false;
+window.addEventListener("popstate", () => (back = true));
+router.on("start", () => (back = false));
+export const useFresh = () =>
+  React.useEffect(() => {
+    if (back) router.reload();
+  }, []);
 
 /** options: [{ value, label }], values as strings. */
 export const Choose = ({
@@ -154,19 +148,35 @@ export const FieldError = ({ id, message }) =>
     </p>
   ) : null;
 
+export const Required = () => (
+  <span className="sn-required" aria-hidden="true">
+    *
+  </span>
+);
+
 /** A labelled control with its hint and error; children(aria) gets what ties them together. */
-export function Field({ id, label, action, hint, error, children }) {
+export function Field({
+  id,
+  label,
+  required,
+  action,
+  hint,
+  error,
+  children,
+}) {
   const about = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean);
   return (
     <div className="sn-field">
       <div className="sn-label">
         <Label id={`${id}-label`} htmlFor={id}>
           {label}
+          {required && <Required />}
         </Label>
         {action}
       </div>
       {children({
         id,
+        "aria-required": required || undefined,
         "aria-invalid": error ? true : undefined,
         "aria-describedby": about.join(" ") || undefined,
       })}
@@ -183,8 +193,9 @@ export function Field({ id, label, action, hint, error, children }) {
 /**
  * The panel's list table (Resources/Index): stacked rows on a phone through data-col and data-label.
  * columns: [{ key, label, cell(row), actions? }], the first one the row's title.
+ * onClear: given when a search or filter is on.
  */
-export const List = ({ columns, rows, total, empty }) => (
+export const List = ({ columns, rows, empty, onClear }) => (
   <Card className="sn-table">
     <Table className="sunrice-resource-table" role="table">
       <TableHeader role="rowgroup">
@@ -223,16 +234,24 @@ export const List = ({ columns, rows, total, empty }) => (
         {rows.length === 0 && (
           <TableRow role="row">
             <TableCell role="cell" data-col="empty" colSpan={columns.length}>
-              <div className="sn-empty">{empty}</div>
+              <div className="sn-empty">
+                {onClear ? <NothingMatches onClear={onClear} /> : empty}
+              </div>
             </TableCell>
           </TableRow>
         )}
       </TableBody>
     </Table>
     {rows.length > 0 && (
-      <div className="sn-foot">
-        {t(":from–:to of :total", { from: 1, to: rows.length, total })}
-      </div>
+      <ListFooter
+        from={1}
+        to={rows.length}
+        total={rows.length}
+        page={1}
+        pages={1}
+        prevUrl={null}
+        nextUrl={null}
+      />
     )}
   </Card>
 );

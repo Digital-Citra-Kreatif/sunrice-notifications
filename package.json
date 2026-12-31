@@ -1,6 +1,7 @@
 {
   "private": true,
   "scripts": {
+    "test": "node --test tests/pages.test.mjs",
     "build": "esbuild resources/admin.jsx --bundle --format=esm --outfile=dist/admin.js --jsx=transform --minify && esbuild resources/admin.css --minify --outfile=dist/admin.css"
   },
   "devDependencies": {

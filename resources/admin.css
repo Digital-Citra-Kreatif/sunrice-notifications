@@ -55,13 +55,17 @@
   font-size: 0.8125rem;
   line-height: 1.5;
 }
+.sn-required,
 .sn-error {
   color: var(--destructive);
+}
+.sn-error {
   font-size: 0.875rem;
 }
 .sn-note {
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--muted) 40%, transparent);
   padding: 0.75rem;
   font-size: 0.875rem;
 }
@@ -72,7 +76,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   border: 1px solid var(--destructive);
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
   padding: 0.75rem;
   color: var(--destructive);
   font-size: 0.875rem;
@@ -117,17 +121,24 @@
   color: var(--muted-foreground);
   text-align: center;
 }
-.sn-foot {
-  border-top: 1px solid var(--border);
-  padding: 0.75rem 1.5rem;
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
-}
 [data-slot="badge"] + .sn-hint {
   margin-top: 0.25rem;
 }
 .sn-filter {
-  width: 13rem;
+  width: auto;
+  min-width: 10rem;
+  max-width: 100%;
+}
+.sn-more {
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+.sn-more:hover {
+  color: var(--foreground);
+}
+.sn-overlap {
+  font-size: 0.875rem;
 }
 
 /* The editor */
